@@ -3,6 +3,8 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
+import { Role } from './modeles';
+import { estAutorise } from './navigation';
 import { Session } from './session';
 
 export const connecte: CanActivateFn = async (_route, etat) => {
@@ -14,7 +16,20 @@ export const connecte: CanActivateFn = async (_route, etat) => {
 export const invite: CanActivateFn = async () => {
   const session = inject(Session);
   const router = inject(Router);
-  return (await session.verifier()) ? router.createUrlTree(['/stock']) : true;
+  return (await session.verifier()) ? router.createUrlTree(['/tableau-de-bord']) : true;
+};
+
+/**
+ * Lit les rôles autorisés dans `data.roles` de la route. Ne protège rien en soi : l'API refuse de son côté,
+ * ce garde évite seulement d'afficher une page vide à qui tape l'URL à la main.
+ */
+export const roleAutorise: CanActivateFn = async (route) => {
+  const rolesPage = route.data['roles'] as readonly Role[] | undefined;
+  if (!rolesPage) return true;
+  const session = inject(Session);
+  const router = inject(Router);
+  await session.verifier();
+  return estAutorise(session.utilisateur()?.roles ?? [], rolesPage) || router.createUrlTree(['/acces-refuse']);
 };
 
 /** Une session expirée en cours d'utilisation renvoie vers la connexion, en gardant la page d'origine. */

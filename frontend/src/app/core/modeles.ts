@@ -1,11 +1,49 @@
-export type Role = 'admin' | 'responsable_sc' | 'utilisateur_metier';
+export const ROLES = ['responsable_logistique', 'responsable_donnees', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
+
+export interface Entrepot {
+  id: string;
+  nom: string;
+  ville: string | null;
+}
 
 export interface Utilisateur {
   id: number;
   email: string;
   nom: string;
-  role: Role;
-  libelle_role: string;
+  roles: Role[];
+  entrepots: Entrepot[];
+}
+
+export interface ProduitResume {
+  id: number;
+  reference: string;
+  nom: string;
+  categorie: string | null;
+}
+
+export interface Caracteristique {
+  libelle: string;
+  valeur: string;
+}
+
+export interface Produit extends ProduitResume {
+  description: string | null;
+  caracteristiques: Caracteristique[];
+}
+
+export interface PageResultats<T> {
+  elements: T[];
+  total: number;
+  page: number;
+  taille: number;
+}
+
+/** Dernière observation d'un couple produit / entrepôt. `quantite: null` = aucune observation exploitable. */
+export interface StockEntrepot {
+  entrepot: Entrepot;
+  quantite: number | null;
+  date_observation: string | null;
 }
 
 export type StatutEtape = 'en_attente' | 'en_cours' | 'termine' | 'echec';

@@ -25,13 +25,20 @@ docker compose exec backend python -m app.creer_utilisateur prenom.nom@globalret
 
 ## Rôles
 
-| Rôle | Consulter les résultats | Déposer un fichier et lancer un calcul | Modifier les paramètres |
+Le front suit les rôles de l'épique 3 ; un utilisateur peut en cumuler plusieurs. Les pages accessibles à chaque rôle
+sont définies dans `frontend/src/app/core/navigation.ts`, lu à la fois par le menu et par les gardes de route.
+
+| Page | `responsable_logistique` | `responsable_donnees` | `admin` |
 |---|---|---|---|
-| `utilisateur_metier` | oui | non | non |
-| `responsable_sc` | oui | oui | non |
-| `admin` | oui | oui | oui |
+| Tableau de bord | oui | oui | oui |
+| Entrepôts, Produits et stocks | oui | | |
+| Suivi des imports | | oui | |
+| Paramètres de calcul | | | oui |
+| Analyse des tendances | consultation | | consultation et dépôt |
 
 Les droits sont vérifiés par l'API ; le front se contente de masquer ce qui n'est pas autorisé.
+L'API actuelle utilise encore les rôles `admin`, `responsable_sc` et `utilisateur_metier` : seul `admin` est reconnu
+par le front tant qu'elle n'expose pas `roles` et `entrepots` dans `/api/auth/moi`.
 
 ## Développer en local
 
@@ -49,10 +56,18 @@ npm install
 npx ng serve            # http://localhost:4200, /api est relayé vers le port 8000
 ```
 
+Pour travailler sur le front sans backend, le mode bouchons simule l'API dans le navigateur (`src/app/core/bouchons.ts`).
+La page de connexion liste alors des comptes fictifs, un par rôle, et accepte n'importe quel mot de passe :
+
+```bash
+cd frontend && npm run start:bouchons
+```
+
 ## Tests
 
 ```bash
 cd backend && .venv/bin/python -m pytest
+cd frontend && npx ng test --watch=false
 ```
 
 ## Choix de sécurité

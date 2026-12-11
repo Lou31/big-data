@@ -42,3 +42,16 @@ export function formaterPourcent(valeur: number | null, signe = true): string {
 export function formaterTaille(octets: number): string {
   return `${(octets / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
 }
+
+/** Une absence d'observation (null) n'est jamais affichée comme un stock nul. */
+export function formaterQuantite(quantite: number | null): string {
+  if (quantite === null) return 'Quantité inconnue';
+  return `${quantite.toLocaleString('fr-FR')} ${Math.abs(quantite) > 1 ? 'unités' : 'unité'}`;
+}
+
+/** « 2026-12-10 » → « 10/12/2026 », sans passer par Date pour ne pas décaler d'un jour selon le fuseau. */
+export function formaterJour(jour: string | null): string {
+  if (!jour) return '—';
+  const [annee, mois, date] = jour.slice(0, 10).split('-');
+  return `${date}/${mois}/${annee}`;
+}

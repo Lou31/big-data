@@ -2,7 +2,25 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Role, Utilisateur } from './modeles';
+import { Entrepot, Role, ROLES, Utilisateur } from './modeles';
+
+/** Réponse de /api/auth/moi et /api/auth/connexion telle que l'API l'envoie. */
+interface UtilisateurApi {
+  id: number;
+  email: string;
+  nom: string;
+  roles?: string[];
+  /** l'API actuelle n'expose encore qu'un rôle unique */
+  role?: string;
+  entrepots?: Entrepot[];
+}
+
+export function versUtilisateur(api: UtilisateurApi): Utilisateur {
+  const roles = (api.roles ?? (api.role ? [api.role] : [])).filter((r): r is Role =>
+    (ROLES as readonly string[]).includes(r),
+  );
+  return { id: api.id, email: api.email, nom: api.nom, roles, entrepots: api.entrepots ?? [] };
+}
 
 /** La session vit dans un cookie httpOnly posé par l'API : le front ne voit jamais le jeton. */
 @Injectable({ providedIn: 'root' })
@@ -15,8 +33,7 @@ export class Session {
   readonly estConnecte = computed(() => this.courant() !== null);
 
   aLeRole(...roles: Role[]): boolean {
-    const utilisateur = this.courant();
-    return utilisateur !== null && roles.includes(utilisateur.role);
+    return this.courant()?.roles.some((role) => roles.includes(role)) ?? false;
   }
 
   /** Demande à l'API si le cookie de session est encore valide (appelé par les gardes de route). */
@@ -24,10 +41,10 @@ export class Session {
     if (this.courant()) {
       return Promise.resolve(true);
     }
-    this.verificationEnCours ??= firstValueFrom(this.http.get<Utilisateur>('/api/auth/moi'))
+    this.verificationEnCours ??= firstValueFrom(this.http.get<UtilisateurApi>('/api/auth/moi'))
       .then(
         (utilisateur) => {
-          this.courant.set(utilisateur);
+          this.courant.set(versUtilisateur(utilisateur));
           return true;
         },
         () => false,
@@ -38,9 +55,9 @@ export class Session {
 
   async connecter(email: string, motDePasse: string): Promise<void> {
     const utilisateur = await firstValueFrom(
-      this.http.post<Utilisateur>('/api/auth/connexion', { email, mot_de_passe: motDePasse }),
+      this.http.post<UtilisateurApi>('/api/auth/connexion', { email, mot_de_passe: motDePasse }),
     );
-    this.courant.set(utilisateur);
+    this.courant.set(versUtilisateur(utilisateur));
   }
 
   async deconnecter(): Promise<void> {

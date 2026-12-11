@@ -3,6 +3,8 @@ import { Component, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { environment } from '../../environments/environment';
+import { UTILISATEURS_FICTIFS } from '../core/bouchons/donnees';
 import { messageErreur } from '../core/gardes';
 import { Session } from '../core/session';
 
@@ -27,6 +29,21 @@ import { Session } from '../core/session';
 
         @if (expiree()) {
           <p class="message-info-bloc" role="status">Votre session a expiré. Reconnectez-vous pour continuer.</p>
+        }
+
+        @if (bouchons) {
+          <div class="aide-bouchons">
+            <p>Mode bouchons : n'importe quel mot de passe est accepté avec l'un de ces comptes fictifs.</p>
+            <ul>
+              @for (compte of comptesFictifs; track compte.id) {
+                <li>
+                  <button type="button" class="bouton-lien" (click)="formulaire.controls.email.setValue(compte.email)">
+                    {{ compte.email }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
         }
 
         <form [formGroup]="formulaire" (ngSubmit)="connecter()" novalidate>
@@ -88,6 +105,8 @@ export class Connexion {
   readonly expiree = input<string>();
 
   private readonly session = inject(Session);
+  protected readonly bouchons = environment.bouchons;
+  protected readonly comptesFictifs = UTILISATEURS_FICTIFS;
   private readonly router = inject(Router);
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -129,6 +148,6 @@ export class Connexion {
     const retour = this.retour();
     return retour && retour.startsWith('/') && !retour.startsWith('//') && !retour.startsWith('/connexion')
       ? retour
-      : '/stock';
+      : '/tableau-de-bord';
   }
 }
